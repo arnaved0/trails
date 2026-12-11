@@ -151,7 +151,7 @@ async function onFix(f) {
 let ac = null, vt = 0;
 function fresh() { ac?.abort(); ac = new AbortController(); return ac.signal; }
 const isAbort = e => e?.name === 'AbortError';
-const HIKE3D = location.hostname.endsWith('github.io') ? '/terrain/' : 'https://arnaved0.github.io/terrain/';
+const HIKE3D = location.hostname.endsWith('github.io') ? '/hike3d/' : 'https://arnaved0.github.io/hike3d/';
 
 /* ================= popular hikes (data/hikes.json) ================= */
 let DB = [];
