@@ -1,6 +1,7 @@
 // OpenStreetMap: place search (Nominatim) and trail data (Overpass).
 import { lineLength } from './geo.js';
-import { osmApiRegion } from './osmapi.js';
+import { osmApiRegion, osmApiRaw } from './osmapi.js';
+import { ROUTE_HW } from './router.js';
 
 const NOMINATIM = 'https://nominatim.openstreetmap.org';
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
@@ -35,7 +36,8 @@ const rank = r => ({ mountain: 0, trail: 1, park: 2, place: 3 })[r.kind];
 // One request at a time (the public servers allow very few at once), with retries and mirrors.
 let queue = Promise.resolve();
 export function overpass(q, signal) {
-  const run = () => overpassNow(q, signal);
+  // a cancelled request leaves the queue straight away instead of holding up newer ones
+  const run = () => signal?.aborted ? Promise.reject(new DOMException('aborted', 'AbortError')) : overpassNow(q, signal);
   const p = queue.then(run, run);
   queue = p.catch(() => {});
   return p;
@@ -205,3 +207,20 @@ export async function trailForResult(res, signal) {
 }
 
 export const SAC = { hiking: 'Easy hiking', mountain_hiking: 'Mountain hiking', demanding_mountain_hiking: 'Demanding', alpine_hiking: 'Alpine', demanding_alpine_hiking: 'Demanding alpine', difficult_alpine_hiking: 'Difficult alpine' };
+
+// Everything the route finder needs for an area: paths, roads, parking, trailheads, peaks.
+export async function routingData(r, signal) {
+  const q = `[out:json][timeout:60];
+(way["highway"~"^(${ROUTE_HW})$"](${bb(r)});
+ nwr["amenity"="parking"](${bb(r)});
+ node["highway"="trailhead"](${bb(r)});
+ node["natural"~"^(peak|volcano)$"]["name"](${bb(r)});
+ node["tourism"="viewpoint"]["name"](${bb(r)}););
+out geom;`;
+  try { return (await overpass(q, signal)).elements; }
+  catch (e) {
+    if (e.name === 'AbortError') throw e;
+    hooks.onRetry?.('Trail servers are busy, using the OpenStreetMap backup…');
+    return osmApiRaw(r, signal, (d, n) => hooks.onRetry?.(`Loading map data from the OpenStreetMap backup… ${d}/${n}`));
+  }
+}

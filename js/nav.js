@@ -54,7 +54,14 @@ export class Session {
   state(fix) {
     const s = { elapsed: this.elapsed(), dist: this.distance(), ...this.gained() };
     if (!this.trail || !fix) return s;
-    const r = this.trail.route, at = locate(r, this.cum, [fix.lat, fix.lon]);
+    // follow the route in order: look just around where you were first, so the way back
+    // of an out-and-back route isn't mistaken for the way there
+    const r = this.trail.route, me = [fix.lat, fix.lon];
+    // look ahead of where you were first: on the way back of an out-and-back route the path you
+    // came up is just as close, so prefer the part of the route you haven't done yet
+    let at = this.lastAlong != null ? locate(r, this.cum, me, this.lastAlong - 60, this.lastAlong + 1500) : null;
+    if (!at || at.off > 60) { const ahead = this.lastAlong != null ? locate(r, this.cum, me, this.lastAlong - 60) : null; at = ahead && ahead.off < 80 ? ahead : locate(r, this.cum, me); }
+    if (!this.paused && at.off < 80) this.lastAlong = at.along;
     s.along = at.along; s.off = at.off; s.left = Math.max(0, this.total - at.along);
     const prof = this.trail.prof, i = idxAt(prof.d, at.along);
     const up = climb(prof.e, i);

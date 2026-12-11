@@ -53,3 +53,16 @@ export async function osmApiRegion(r, signal, onProgress) {
   for (const n of nodes.values()) if (n.tags?.name && /^(peak|volcano)$/.test(n.tags.natural || '')) elements.push(n);
   return { elements };
 }
+
+// all elements for an area (for the route finder), deduplicated
+export async function osmApiRaw(r, signal, onProgress) {
+  const ny = Math.ceil((r.N - r.S) / TILE_LAT), nx = Math.ceil((r.E - r.W) / TILE_LON);
+  if (nx * ny > MAX_TILES) throw new Error('area too big for the backup source');
+  const seen = new Map(); let done = 0;
+  for (let i = 0; i < ny; i++) for (let j = 0; j < nx; j++) {
+    const t = { S: r.S + i * TILE_LAT, N: Math.min(r.N, r.S + (i + 1) * TILE_LAT), W: r.W + j * TILE_LON, E: Math.min(r.E, r.W + (j + 1) * TILE_LON) };
+    for (const e of await fetchTile(t, signal)) seen.set(e.type + e.id, e);
+    onProgress?.(++done, nx * ny);
+  }
+  return [...seen.values()];
+}

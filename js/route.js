@@ -3,29 +3,7 @@
 import { haversine } from './geo.js';
 import { elevAt } from './dem.js';
 
-// Greedily join pieces into one path, starting from the longest, flipping pieces as needed.
-export function orderLines(lines) {
-  const L = lines.filter(l => l.length > 1).map(l => l.slice());
-  if (!L.length) return [];
-  L.sort((a, b) => len(b) - len(a));
-  let route = L.shift();
-  while (L.length) {
-    let best = null;
-    L.forEach((l, i) => {
-      for (const [end, rev] of [[0, false], [0, true], [1, false], [1, true]]) {
-        const p = end ? route[route.length - 1] : route[0];
-        const q = rev ? l[l.length - 1] : l[0];
-        const d = haversine(p, q);
-        if (!best || d < best.d) best = { d, i, end, rev };
-      }
-    });
-    if (best.d > 1500) break;                       // too far away: separate trail
-    let l = L.splice(best.i, 1)[0];
-    if (best.end) route = route.concat((best.rev ? l.slice().reverse() : l));
-    else route = (best.rev ? l : l.slice().reverse()).concat(route);
-  }
-  return route;
-}
+export { orderLines } from './router.js';
 const len = l => { let s = 0; for (let i = 1; i < l.length; i++) s += haversine(l[i - 1], l[i]); return s; };
 export const lengthM = len;
 
@@ -81,10 +59,12 @@ export async function stats(path) {
 }
 
 // Nearest point on the path: {along: metres from start, off: metres away, i: segment}
-export function locate(path, cum, p) {
+// lo/hi limit the search to part of the route (used to follow out-and-back routes in order)
+export function locate(path, cum, p, lo = 0, hi = Infinity) {
   const k = Math.cos(p[0] * Math.PI / 180) * 111320, m = 110540;
   let best = { off: Infinity, along: 0, i: 0 };
   for (let i = 0; i < path.length - 1; i++) {
+    if (cum[i + 1] < lo || cum[i] > hi) continue;
     const ax = (path[i][1] - p[1]) * k, ay = (path[i][0] - p[0]) * m;
     const bx = (path[i + 1][1] - p[1]) * k, by = (path[i + 1][0] - p[0]) * m;
     const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1;
