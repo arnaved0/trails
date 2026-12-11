@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2d5a3d">
+<title>Trails</title>
+<meta name="description" content="Find hikes, see elevation profiles, download trails for offline use and navigate with your phone's GPS.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="map"></div>
+
+<header id="top">
+  <form id="searchForm" class="search" role="search">
+    <input id="q" type="search" placeholder="Search trails, peaks or places" autocomplete="off" aria-label="Search">
+  </form>
+  <div id="results" class="results" hidden></div>
+  <div id="banner" class="banner" hidden></div>
+  <span id="offlinePill" class="pill" hidden>Offline</span>
+</header>
+
+<div id="fab">
+  <button id="layersBtn" class="fab" aria-label="Map style" title="Map style">
+    <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3 2 8l10 5 10-5-10-5zm-8.2 9.2L2 13l10 5 10-5-1.8-.8L12 16.2 3.8 12.2zm0 4L2 17l10 5 10-5-1.8-.8L12 20.2 3.8 16.2z" fill="currentColor"/></svg>
+  </button>
+  <button id="locBtn" class="fab" aria-label="Show my location" title="My location" data-state="off">
+    <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 2 4.5 20.3l.7.7L12 18l6.8 3 .7-.7z" fill="currentColor"/></svg>
+  </button>
+  <div id="layersMenu" class="menu" hidden></div>
+</div>
+
+<section id="sheet" class="sheet half" aria-label="Panel">
+  <div id="handle" class="handle" role="button" tabindex="0" aria-label="Resize panel"><i></i></div>
+  <nav id="tabs" class="tabs">
+    <button data-v="explore" aria-pressed="true">Explore</button>
+    <button data-v="record" aria-pressed="false">Record</button>
+    <button data-v="saved" aria-pressed="false">Saved</button>
+  </nav>
+  <div id="body" class="body"></div>
+</section>
+
+<input id="gpxFile" type="file" accept=".gpx,application/gpx+xml" hidden>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
